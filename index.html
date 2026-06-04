@@ -352,8 +352,8 @@ body{font-family:var(--fn);background:var(--bg);color:var(--tx);min-height:100vh
 
 <script>
 const N8N = 'https://sa-nu.app.n8n.cloud/webhook/slack-mentions';
-const SLACK_MCP = 'https://mcp.slack.com/mcp';
-const MODEL = 'claude-sonnet-4-20250514';
+const N8N_DM = 'https://sa-nu.app.n8n.cloud/webhook/slack-dm';
+const N8N_REMIND = 'https://sa-nu.app.n8n.cloud/webhook/slack-remind';
 const SK = 'mdb_v6';
 const TODAY = new Date();
 
@@ -460,6 +460,10 @@ function addKw() {
 function removeKw(i) { urgKws.splice(i,1); sv({kws:urgKws}); renderKws(); }
 
 // Priority
+function isCcMention(rawTxt, uid) {
+  // cc の後にメンションがある場合はtrue
+  return /cc\s.*<@/.test(rawTxt) && !rawTxt.trim().startsWith(`<@${uid}`);
+}
 function detectDL(txt) {
   const re = /(\d{1,2})[\/月](\d{1,2})/g; let m;
   while ((m = re.exec(txt)) !== null) {
@@ -470,7 +474,9 @@ function detectDL(txt) {
   if (/明日[まで中]|明日まで|明日中/.test(txt)) return '明日期限';
   return null;
 }
-function classify(txt) {
+function classify(txt, rawTxt, uid) {
+  // cc メンションは優先度を「低」に下げる
+  if (rawTxt && uid && isCcMention(rawTxt, uid)) return {p:'lo', r:null};
   const dl = detectDL(txt);
   if (dl) return {p:'urg', r:dl};
   for (const k of urgKws) if (txt.includes(k)) return {p:'urg', r:k};
@@ -479,6 +485,17 @@ function classify(txt) {
   for (const k of ['どうでしょうか','わかりますか','相談','教えて','いかがでしょう','検討'])
     if (txt.includes(k)) return {p:'mi', r:null};
   return {p:'lo', r:null};
+}
+
+// 済チェックの永続化
+function loadDoneSet(uid) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(`done_${uid}`) || '[]');
+    saved.forEach(id => doneSet.add(id));
+  } catch(e) {}
+}
+function saveDoneSet(uid) {
+  localStorage.setItem(`done_${uid}`, JSON.stringify([...doneSet]));
 }
 
 // Fetch
@@ -495,11 +512,24 @@ async function fetchMentions() {
     const data = await res.json();
     const raw = data.mentions || [];
     if (!Array.isArray(raw)) throw new Error('データ形式が正しくありません');
+
+    // 済チェックを維持（URLで既存チェックを照合）
+    const prevDoneUrls = new Set(
+      [...doneSet].map(id => mentions.find(m => m.id === id)?.url).filter(Boolean)
+    );
+
     mentions = raw.map((r,i) => {
-      const c = classify(r.txt || '');
+      const c = classify(r.txt || '', r.rawTxt || r.txt || '', s.uid);
       return {...r, id:i+1, p:r.p||c.p, dlReason:r.dlReason||c.r};
     });
+
+    // 以前済にしたものをURLで照合して復元
     doneSet.clear();
+    loadDoneSet(s.uid);
+    mentions.forEach(m => {
+      if (prevDoneUrls.has(m.url)) doneSet.add(m.id);
+    });
+
     document.getElementById('done-in').value = '';
     const n = new Date();
     document.getElementById('lu').textContent =
@@ -582,6 +612,8 @@ function renderList() {
 
 function toggleDone(id) {
   doneSet.has(id) ? doneSet.delete(id) : doneSet.add(id);
+  const s = ld();
+  saveDoneSet(s.uid);
   renderStats(); renderList(); genReport();
 }
 function setF(f, btn) {
@@ -619,7 +651,7 @@ function copyReport() {
     .then(() => toast('📋 コピーしました'));
 }
 
-// DM送信
+// DM送信（n8n経由）
 async function sendDM() {
   const t = document.getElementById('ro').textContent;
   if (t.includes('済✓ボタン')) { toast('⚠️ 先に対応済みをマークしてください'); return; }
@@ -628,26 +660,23 @@ async function sendDM() {
   btn.disabled = true;
   btn.innerHTML = '<i class="ti ti-loader-2"></i> 送信中…';
   try {
-    await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch(N8N_DM, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        model: MODEL, max_tokens: 300,
-        system: `slack_send_messageツールでchannel_id="${s.uid}"に以下をDM送信してください。完了後「送信しました」とだけ返してください。`,
-        messages: [{role:'user', content: t}],
-        mcp_servers: [{type:'url', url:SLACK_MCP, name:'slack'}]
-      })
+      body: JSON.stringify({uid: s.uid, message: t})
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     toast('✅ Slack DMに送信しました');
   } catch(e) {
-    showErr(`DM送信に失敗しました: ${e.message}`);
+    // DM用Webhookがない場合はClaudeに委ねる案内
+    showErr(`DM送信に失敗しました。Claudeに「対応済み報告をDM送信して」と伝えてください。`);
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<i class="ti ti-brand-slack"></i> DM送信';
   }
 }
 
-// リマインド設定
+// リマインド設定（n8n経由）
 async function scheduleRemind() {
   const s = ld();
   const day1 = s.day1 || 3, day2 = s.day2 || 5, hour = s.hour || 9;
@@ -670,19 +699,17 @@ async function scheduleRemind() {
   btn.disabled = true;
   btn.innerHTML = '<i class="ti ti-loader-2"></i> 設定中…';
   try {
-    await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch(N8N_REMIND, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        model: MODEL, max_tokens: 300,
-        system: `slack_schedule_messageツールを2回呼び出してください。
-1回目: channel_id="${s.uid}", post_at=${nextDow(day1)}
-2回目: channel_id="${s.uid}", post_at=${nextDow(day2)}
-完了後「設定しました」とだけ返してください。`,
-        messages: [{role:'user', content: msg}],
-        mcp_servers: [{type:'url', url:SLACK_MCP, name:'slack'}]
+        uid: s.uid,
+        message: msg,
+        ts1: nextDow(day1),
+        ts2: nextDow(day2)
       })
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     toast(`✅ ${DOW_LABEL[day1]}・${DOW_LABEL[day2]} ${hour}:00 のリマインドを設定しました`, 3200);
   } catch(e) {
     showErr(`リマインド設定に失敗しました: ${e.message}`);
