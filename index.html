@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>メンション管理 | SANU</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --bg:#F7F6F2;--sf:#fff;--sf2:#F0EEE8;
+  --bd:rgba(0,0,0,.08);--bm:rgba(0,0,0,.15);
+  --tx:#1A1916;--t2:#6B6860;--t3:#A09E99;
+  --urg-bg:#FFF0EE;--urg-bd:#E8856A;--urg-tx:#8C2A10;--urg-dt:#D94F2D;
+  --hi-bg:#FFF8EE;--hi-bd:#D4A24C;--hi-tx:#7A4D0A;--hi-dt:#C47E18;
+  --mi-bg:#EFF5FF;--mi-bd:#7AACEE;--mi-tx:#1A4F8C;--mi-dt:#3A82D4;
+  --lo-bg:#F0FAF0;--lo-bd:#7EC87E;--lo-tx:#1E5C1E;--lo-dt:#3D9C3D;
+  --r:10px;--rs:7px;--fn:'Noto Sans JP',sans-serif;--mo:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fn);background:var(--bg);color:var(--tx);min-height:100vh;-webkit-text-size-adjust:100%}
+.app{max-width:860px;margin:0 auto;padding:18px 15px 80px}
+
+/* Setup */
+#setup{display:flex;align-items:center;justify-content:center;min-height:80vh;padding:20px 0}
+.setup-wrap{width:100%;max-width:420px}
+.setup-logo{text-align:center;margin-bottom:24px}
+.setup-logo-icon{width:56px;height:56px;background:var(--tx);border-radius:15px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
+.setup-logo-icon i{font-size:28px;color:#fff}
+.setup-logo h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.setup-logo p{font-size:12px;color:var(--t2);margin-top:4px;line-height:1.6}
+.setup-box{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:24px}
+.setup-box h2{font-size:14px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.setup-box .sub{font-size:12px;color:var(--t2);margin-bottom:20px;line-height:1.7}
+
+/* Fields */
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.fld input,.fld select{width:100%;font-family:var(--fn);font-size:15px;padding:11px 13px;border:1.5px solid var(--bm);border-radius:var(--rs);background:var(--bg);color:var(--tx);outline:none;transition:border-color .15s;-webkit-appearance:none}
+.fld input:focus,.fld select:focus{border-color:#555}
+.fld input.valid{border-color:var(--lo-dt)}
+.fld .hint{font-size:11px;color:var(--t3);margin-top:6px;line-height:1.75}
+.fld code{font-family:var(--mo);font-size:11px;background:var(--sf2);padding:1px 5px;border-radius:3px;border:1px solid var(--bd)}
+.fld-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:400px){.fld-row{grid-template-columns:1fr}}
+.setup-cta{margin-top:20px}
+.setup-cta .btn{width:100%;justify-content:center;padding:13px;font-size:14px;margin:0}
+
+/* Buttons */
+.btn{font-family:var(--fn);font-size:12px;font-weight:500;padding:8px 14px;border-radius:var(--rs);border:1px solid var(--bm);background:var(--sf);color:var(--t2);cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:background .12s,color .12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-appearance:none}
+.btn:active{background:var(--sf2);color:var(--tx)}
+.pri{background:var(--tx)!important;color:#fff!important;border-color:var(--tx)!important}
+.pri:active{background:#333!important}
+.on{background:var(--tx)!important;color:#fff!important;border-color:var(--tx)!important}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn i{font-size:14px}
+
+/* Main */
+#main{display:none}
+.hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.hdr-l{flex:1;min-width:0}
+.hdr-l h1{font-size:17px;font-weight:700;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-l p{font-size:11px;color:var(--t3);margin-top:1px;font-family:var(--mo)}
+.hdr-r{display:flex;gap:6px;flex-shrink:0}
+
+/* Settings panel */
+.sp{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;display:none}
+.sp.open{display:block}
+.sp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:480px){.sp-grid{grid-template-columns:1fr}}
+.sp label{display:block;font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}
+.sp input,.sp select{width:100%;font-size:14px;font-family:var(--fn);padding:9px 11px;border:1px solid var(--bm);border-radius:var(--rs);background:var(--bg);color:var(--tx);outline:none;-webkit-appearance:none}
+.sp input:focus,.sp select:focus{border-color:#555}
+.sp .hint{font-size:11px;color:var(--t3);margin-top:4px;line-height:1.6}
+.sp-row{display:flex;align-items:center;gap:8px;margin-top:10px;margin-bottom:12px}
+.sp-ok{font-size:12px;color:#1E7E34;display:none;align-items:center;gap:3px}
+.sp-sec{font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.7px;border-top:1px solid var(--bd);padding-top:12px;margin-top:4px;margin-bottom:8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;min-height:22px}
+.kw-tag{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--urg-bg);border:1px solid var(--urg-bd);color:var(--urg-tx);display:flex;align-items:center;gap:4px}
+.kw-x{cursor:pointer;font-size:13px;opacity:.55;line-height:1}
+.kw-x:hover{opacity:1}
+.kw-add{display:flex;gap:6px}
+.kw-add input{flex:1;font-size:13px;font-family:var(--fn);padding:7px 10px;border:1px solid var(--bm);border-radius:var(--rs);background:var(--bg);color:var(--tx);outline:none}
+.kw-hint{font-size:11px;color:var(--t3);margin-top:6px;line-height:1.6}
+
+/* Remind settings */
+.remind-cfg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+@media(max-width:400px){.remind-cfg{grid-template-columns:1fr 1fr}}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px}
+@media(max-width:380px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stat{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:9px 10px}
+.sl{font-size:9px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.sv{font-size:20px;font-weight:700;font-family:var(--mo);line-height:1}
+.stat.urg .sv{color:var(--urg-dt)}.stat.hi .sv{color:var(--hi-dt)}
+.stat.mi .sv{color:var(--mi-dt)}.stat.lo .sv{color:var(--lo-dt)}.stat.dn .sv{color:var(--t3)}
+
+/* Toolbar */
+.tb{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.tb-r{margin-left:auto;font-size:10px;color:var(--t3);font-family:var(--mo);flex-shrink:0}
+@media(max-width:420px){.tb .btn{padding:7px 9px;font-size:11px}}
+
+/* Legend */
+.leg{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--t3)}
+.ld{width:6px;height:6px;border-radius:50%}
+
+/* Cards */
+.mlist{display:flex;flex-direction:column;gap:5px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;display:flex;gap:8px;align-items:flex-start;transition:opacity .2s}
+.card.urg{border-left:3px solid var(--urg-dt)}
+.card.hi{border-left:3px solid var(--hi-dt)}
+.card.faded{opacity:.3}.card.gone{display:none}
+.badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;flex-shrink:0;margin-top:2px;min-width:36px;text-align:center}
+.badge.urg{background:var(--urg-bg);color:var(--urg-tx);border:1px solid var(--urg-bd)}
+.badge.hi{background:var(--hi-bg);color:var(--hi-tx);border:1px solid var(--hi-bd)}
+.badge.mi{background:var(--mi-bg);color:var(--mi-tx);border:1px solid var(--mi-bd)}
+.badge.lo{background:var(--lo-bg);color:var(--lo-tx);border:1px solid var(--lo-bd)}
+.cb{flex:1;min-width:0}
+.cm{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:3px}
+.cn{font-family:var(--mo);font-size:10px;color:var(--t3);font-weight:500}
+.cc{font-size:11px;font-weight:600;color:var(--t2)}
+.cfr{font-size:11px;color:var(--t3)}
+.ctm{font-size:10px;color:var(--t3);margin-left:auto;font-family:var(--mo)}
+.tag{font-size:10px;padding:1px 5px;border-radius:99px;flex-shrink:0}
+.tage{background:#FFF3CD;color:#856404;border:1px solid #FBD24C}
+.tagd{background:var(--urg-bg);color:var(--urg-tx);border:1px solid var(--urg-bd);font-weight:700}
+.ctxt{font-size:13px;color:var(--tx);line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cdl{font-size:11px;color:var(--urg-tx);margin-top:2px;font-weight:600;display:flex;align-items:center;gap:3px}
+.ca{display:flex;gap:3px;flex-shrink:0}
+.ab{font-family:var(--fn);font-size:11px;padding:6px 9px;border-radius:var(--rs);border:1px solid var(--bm);background:var(--sf);color:var(--t2);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:3px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ab:active{background:var(--sf2);color:var(--tx)}
+.ab.ok{color:#1E7E34;border-color:#8BC4A0;background:#F0FAF0}
+
+/* Empty / Loading */
+.empty{text-align:center;padding:36px 16px;color:var(--t3)}
+.empty i{font-size:30px;display:block;margin-bottom:8px;opacity:.45}
+.empty p{font-size:13px;line-height:1.8}
+.lbar{height:3px;background:var(--sf2);border-radius:99px;overflow:hidden;margin-bottom:10px;display:none}
+.lbar.on{display:block}
+.lf{height:100%;background:var(--mi-dt);border-radius:99px;animation:ind 1.3s infinite ease-in-out}
+@keyframes ind{0%{width:0%;margin-left:0}50%{width:55%;margin-left:22%}100%{width:0%;margin-left:100%}}
+
+/* Error */
+.err{background:var(--urg-bg);border:1px solid var(--urg-bd);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--urg-tx);margin-bottom:10px;display:none;align-items:flex-start;gap:8px;line-height:1.6}
+.err.show{display:flex}
+
+/* Report */
+.ra{margin-top:14px;background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:15px 16px}
+.rt{font-size:13px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:5px}
+.rr{display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap}
+.rr input{flex:1;min-width:120px;font-family:var(--fn);font-size:13px;padding:9px 11px;border:1px solid var(--bm);border-radius:var(--rs);background:var(--bg);color:var(--tx);outline:none;-webkit-appearance:none}
+.rr input:focus{border-color:#555}
+.ro{font-family:var(--mo);font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--bd);border-radius:var(--rs);padding:10px 12px;white-space:pre-wrap;min-height:34px;line-height:1.7}
+.rembar{display:flex;align-items:center;gap:8px;margin-top:9px;padding:9px 12px;background:var(--bg);border-radius:var(--rs);border:1px solid var(--bd);flex-wrap:wrap}
+.rembar-info{font-size:12px;color:var(--t2);flex:1;min-width:120px}
+.rembar-info b{color:var(--tx)}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:#1A1916;color:#fff;font-size:12px;padding:8px 18px;border-radius:99px;opacity:0;transition:all .2s;pointer-events:none;z-index:999;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══ SETUP ══ -->
+<div id="setup">
+  <div class="setup-wrap">
+    <div class="setup-logo">
+      <div class="setup-logo-icon"><i class="ti ti-brand-slack"></i></div>
+      <h1>メンション管理</h1>
+      <p>自分宛のSlackメンションを優先度つきで管理します</p>
+    </div>
+    <div class="setup-box">
+      <h2><i class="ti ti-user-circle" style="font-size:16px;color:var(--mi-dt)"></i> はじめに設定してください</h2>
+      <p class="sub">一度設定するとブラウザに保存され、次回から不要です。</p>
+      <div class="fld">
+        <label>呼び名</label>
+        <input type="text" id="su-name" placeholder="例: Jino" autocomplete="off" oninput="onSuInput()" inputmode="text">
+        <div class="hint">リマインド通知に使います。Slackの表示名（出張先で変動）とは別に固定で設定します。</div>
+      </div>
+      <div class="fld">
+        <label>Slack User ID</label>
+        <input type="text" id="su-uid" placeholder="U0XXXXXXXXX" autocomplete="off" oninput="onSuInput()" inputmode="text">
+        <div class="hint">
+          確認方法：Slackアプリ → 自分のアイコン →「プロフィール」→「<code>︙</code>」→「<b style="color:var(--t2)">メンバーIDをコピー</b>」<br>
+          <code>U</code>で始まる英数字11文字
+        </div>
+      </div>
+      <div class="fld">
+        <label>リマインド設定</label>
+        <div class="fld-row">
+          <div>
+            <div style="font-size:11px;color:var(--t3);margin-bottom:5px">第1リマインド（曜日）</div>
+            <select id="su-day1">
+              <option value="1">月曜日</option>
+              <option value="2">火曜日</option>
+              <option value="3" selected>水曜日</option>
+              <option value="4">木曜日</option>
+              <option value="5">金曜日</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--t3);margin-bottom:5px">第2リマインド（曜日）</div>
+            <select id="su-day2">
+              <option value="1">月曜日</option>
+              <option value="2">火曜日</option>
+              <option value="3">水曜日</option>
+              <option value="4">木曜日</option>
+              <option value="5" selected>金曜日</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:8px">
+          <div style="font-size:11px;color:var(--t3);margin-bottom:5px">通知時間</div>
+          <select id="su-hour">
+            <option value="8">8:00</option>
+            <option value="9" selected>9:00</option>
+            <option value="10">10:00</option>
+            <option value="11">11:00</option>
+            <option value="12">12:00</option>
+          </select>
+        </div>
+        <div class="hint">毎週この曜日・時間に自分のDMへ未対応メンションが通知されます。</div>
+      </div>
+      <div class="setup-cta">
+        <button class="btn pri" id="su-btn" onclick="doSetup()" disabled><i class="ti ti-arrow-right"></i> 始める</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN ══ -->
+<div id="main">
+  <div class="hdr">
+    <div class="hdr-l">
+      <h1 id="hdr-title">📋 メンション管理</h1>
+      <p id="hdr-sub">Slack @メンション追跡</p>
+    </div>
+    <div class="hdr-r">
+      <button class="btn" id="sp-btn" onclick="toggleSP()"><i class="ti ti-settings"></i></button>
+      <button class="btn pri" id="ref-btn" onclick="fetchMentions()"><i class="ti ti-refresh"></i> 更新</button>
+    </div>
+  </div>
+
+  <div class="sp" id="sp">
+    <div class="sp-grid">
+      <div>
+        <label>呼び名</label>
+        <input type="text" id="sp-name" placeholder="例: Jino">
+        <div class="hint">Slackの表示名とは別に固定で設定します。</div>
+      </div>
+      <div>
+        <label>Slack User ID</label>
+        <input type="text" id="sp-uid" placeholder="U0XXXXXXXXX">
+        <div class="hint">プロフィール → ︙ → メンバーIDをコピー</div>
+      </div>
+    </div>
+
+    <div class="sp-sec">🔔 リマインド設定</div>
+    <div class="remind-cfg">
+      <div>
+        <label>第1リマインド</label>
+        <select id="sp-day1">
+          <option value="1">月曜日</option>
+          <option value="2">火曜日</option>
+          <option value="3">水曜日</option>
+          <option value="4">木曜日</option>
+          <option value="5">金曜日</option>
+        </select>
+      </div>
+      <div>
+        <label>第2リマインド</label>
+        <select id="sp-day2">
+          <option value="1">月曜日</option>
+          <option value="2">火曜日</option>
+          <option value="3">水曜日</option>
+          <option value="4">木曜日</option>
+          <option value="5">金曜日</option>
+        </select>
+      </div>
+      <div>
+        <label>通知時間</label>
+        <select id="sp-hour">
+          <option value="8">8:00</option>
+          <option value="9">9:00</option>
+          <option value="10">10:00</option>
+          <option value="11">11:00</option>
+          <option value="12">12:00</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sp-sec">🔴 緊急キーワード</div>
+    <div class="kw-list" id="kw-list"></div>
+    <div class="kw-add">
+      <input type="text" id="kw-in" placeholder="キーワードを追加..." onkeydown="if(event.key==='Enter')addKw()">
+      <button class="btn" onclick="addKw()"><i class="ti ti-plus"></i> 追加</button>
+    </div>
+    <p class="kw-hint">※ 日付パターン（5/13 など3日以内）も自動で緊急判定されます。</p>
+
+    <div class="sp-row">
+      <button class="btn pri" onclick="saveSP()"><i class="ti ti-check"></i> 保存</button>
+      <span class="sp-ok" id="sp-ok"><i class="ti ti-circle-check"></i> 保存しました</span>
+    </div>
+  </div>
+
+  <div class="err" id="err"><i class="ti ti-alert-circle" style="font-size:16px;flex-shrink:0;margin-top:1px"></i><span id="err-msg"></span></div>
+  <div class="lbar" id="lbar"><div class="lf"></div></div>
+
+  <div class="stats" id="stats" style="display:none"></div>
+  <div class="tb" id="tb" style="display:none">
+    <button class="btn on" id="f-all" onclick="setF('all',this)">すべて</button>
+    <button class="btn" id="f-urg" onclick="setF('urg',this)">🔴 緊急</button>
+    <button class="btn" id="f-hi"  onclick="setF('hi',this)">🟠 高</button>
+    <button class="btn" id="f-mi"  onclick="setF('mi',this)">🔵 中</button>
+    <button class="btn" id="f-lo"  onclick="setF('lo',this)">🟢 低</button>
+    <button class="btn" id="f-dn"  onclick="setF('dn',this)">✓ 済</button>
+    <span class="tb-r" id="lu"></span>
+  </div>
+  <div class="leg" id="leg" style="display:none">
+    <div class="li"><div class="ld" style="background:var(--urg-dt)"></div>緊急：本日期限・急遽・直近日付</div>
+    <div class="li"><div class="ld" style="background:var(--hi-dt)"></div>高：確認・承認・工事</div>
+    <div class="li"><div class="ld" style="background:var(--mi-dt)"></div>中：質問・相談</div>
+    <div class="li"><div class="ld" style="background:var(--lo-dt)"></div>低：情報共有</div>
+  </div>
+
+  <div class="mlist" id="mlist">
+    <div class="empty"><i class="ti ti-inbox"></i><p>「更新」ボタンを押すと<br>Slackから自動でメンションを取得します。</p></div>
+  </div>
+
+  <div class="ra" id="ra" style="display:none">
+    <div class="rt"><i class="ti ti-send" style="font-size:15px"></i> 対応済み報告</div>
+    <div class="rr">
+      <input type="text" id="done-in" placeholder="番号入力（例: 1, 3, 5）または 済✓ボタンで自動生成" oninput="genReport()">
+      <button class="btn" onclick="copyReport()"><i class="ti ti-copy"></i> コピー</button>
+      <button class="btn pri" id="dm-btn" onclick="sendDM()"><i class="ti ti-brand-slack"></i> DM送信</button>
+    </div>
+    <div class="ro" id="ro">済✓ボタンを押すか番号を入力するとレポートが生成されます。</div>
+    <div class="rembar">
+      <i class="ti ti-bell" style="font-size:14px;color:var(--t3);flex-shrink:0"></i>
+      <span class="rembar-info" id="rembar-info">リマインド未設定</span>
+      <button class="btn" id="rem-btn" onclick="scheduleRemind()"><i class="ti ti-calendar-plus"></i> 次回を設定</button>
+    </div>
+  </div>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const N8N = 'https://sa-nu.app.n8n.cloud/webhook/slack-mentions';
+const SLACK_MCP = 'https://mcp.slack.com/mcp';
+const MODEL = 'claude-sonnet-4-20250514';
+const SK = 'mdb_v6';
+const TODAY = new Date();
+
+let urgKws = ['本日中','今日中','急遽','今日まで','至急','緊急','本日','今日'];
+let mentions = [];
+const doneSet = new Set();
+let cf = 'all';
+
+const ld = () => JSON.parse(localStorage.getItem(SK) || '{}');
+const sv = p => localStorage.setItem(SK, JSON.stringify({...ld(), ...p}));
+
+function toast(msg, ms=2400) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+function showErr(msg) {
+  const b = document.getElementById('err');
+  document.getElementById('err-msg').textContent = msg;
+  b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 8000);
+}
+
+const DOW_LABEL = ['','月曜','火曜','水曜','木曜','金曜'];
+
+// Init
+(function() {
+  const s = ld();
+  if (s.kws) urgKws = s.kws;
+  renderKws();
+  if (s.name && s.uid) activateMain(s);
+})();
+
+function activateMain(s) {
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('main').style.display = 'block';
+  document.getElementById('hdr-title').textContent = `📋 ${s.name} さんのメンション`;
+  document.getElementById('hdr-sub').textContent = `ID: ${s.uid}`;
+  document.getElementById('sp-name').value = s.name || '';
+  document.getElementById('sp-uid').value = s.uid || '';
+  const day1 = s.day1 || 3, day2 = s.day2 || 5, hour = s.hour || 9;
+  document.getElementById('sp-day1').value = day1;
+  document.getElementById('sp-day2').value = day2;
+  document.getElementById('sp-hour').value = hour;
+  document.getElementById('rembar-info').innerHTML =
+    `毎週 <b>${DOW_LABEL[day1]}・${DOW_LABEL[day2]} ${hour}:00</b> に自分のDMへ通知`;
+}
+
+// Setup
+function onSuInput() {
+  const name = document.getElementById('su-name').value.trim();
+  const uid  = document.getElementById('su-uid').value.trim();
+  const ok = /^U[A-Z0-9]{8,}$/.test(uid);
+  document.getElementById('su-uid').className = uid ? (ok ? 'valid' : '') : '';
+  document.getElementById('su-btn').disabled = !(name && ok);
+}
+function doSetup() {
+  const name = document.getElementById('su-name').value.trim();
+  const uid  = document.getElementById('su-uid').value.trim();
+  const day1 = parseInt(document.getElementById('su-day1').value);
+  const day2 = parseInt(document.getElementById('su-day2').value);
+  const hour = parseInt(document.getElementById('su-hour').value);
+  sv({name, uid, day1, day2, hour});
+  activateMain({name, uid, day1, day2, hour});
+  toast('✅ 設定完了！「更新」でメンションを取得します', 3000);
+}
+
+// Settings panel
+function toggleSP() {
+  const p = document.getElementById('sp');
+  const open = p.classList.toggle('open');
+  document.getElementById('sp-btn').classList.toggle('on', open);
+}
+function saveSP() {
+  const name = document.getElementById('sp-name').value.trim();
+  const uid  = document.getElementById('sp-uid').value.trim();
+  const day1 = parseInt(document.getElementById('sp-day1').value);
+  const day2 = parseInt(document.getElementById('sp-day2').value);
+  const hour = parseInt(document.getElementById('sp-hour').value);
+  if (!name || !uid) { toast('⚠️ 呼び名とSlack IDを入力してください'); return; }
+  sv({name, uid, day1, day2, hour});
+  document.getElementById('hdr-title').textContent = `📋 ${name} さんのメンション`;
+  document.getElementById('hdr-sub').textContent = `ID: ${uid}`;
+  document.getElementById('rembar-info').innerHTML =
+    `毎週 <b>${DOW_LABEL[day1]}・${DOW_LABEL[day2]} ${hour}:00</b> に自分のDMへ通知`;
+  const ok = document.getElementById('sp-ok');
+  ok.style.display = 'inline-flex';
+  setTimeout(() => ok.style.display = 'none', 2000);
+}
+
+// Keywords
+function renderKws() {
+  document.getElementById('kw-list').innerHTML = urgKws.map((k,i) =>
+    `<span class="kw-tag">${k}<span class="kw-x" onclick="removeKw(${i})">×</span></span>`
+  ).join('');
+}
+function addKw() {
+  const v = document.getElementById('kw-in').value.trim();
+  if (v && !urgKws.includes(v)) { urgKws.push(v); sv({kws:urgKws}); renderKws(); }
+  document.getElementById('kw-in').value = '';
+}
+function removeKw(i) { urgKws.splice(i,1); sv({kws:urgKws}); renderKws(); }
+
+// Priority
+function detectDL(txt) {
+  const re = /(\d{1,2})[\/月](\d{1,2})/g; let m;
+  while ((m = re.exec(txt)) !== null) {
+    const dt = new Date(TODAY.getFullYear(), parseInt(m[1])-1, parseInt(m[2]));
+    const diff = Math.ceil((dt - TODAY) / 86400000);
+    if (diff >= 0 && diff <= 3) return `${m[1]}/${m[2]}期限`;
+  }
+  if (/明日[まで中]|明日まで|明日中/.test(txt)) return '明日期限';
+  return null;
+}
+function classify(txt) {
+  const dl = detectDL(txt);
+  if (dl) return {p:'urg', r:dl};
+  for (const k of urgKws) if (txt.includes(k)) return {p:'urg', r:k};
+  for (const k of ['確認お願い','承認','請求書','見積','ご確認','回答','お願いし','可能でしょうか','工事','納期','発注'])
+    if (txt.includes(k)) return {p:'hi', r:null};
+  for (const k of ['どうでしょうか','わかりますか','相談','教えて','いかがでしょう','検討'])
+    if (txt.includes(k)) return {p:'mi', r:null};
+  return {p:'lo', r:null};
+}
+
+// Fetch
+async function fetchMentions() {
+  const s = ld();
+  setLoading(true);
+  try {
+    const res = await fetch(N8N, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({uid: s.uid, name: s.name})
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const raw = data.mentions || [];
+    if (!Array.isArray(raw)) throw new Error('データ形式が正しくありません');
+    mentions = raw.map((r,i) => {
+      const c = classify(r.txt || '');
+      return {...r, id:i+1, p:r.p||c.p, dlReason:r.dlReason||c.r};
+    });
+    doneSet.clear();
+    document.getElementById('done-in').value = '';
+    const n = new Date();
+    document.getElementById('lu').textContent =
+      `更新: ${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+    showAll();
+    toast(`✅ ${mentions.length}件のメンションを取得しました`);
+  } catch(e) {
+    console.error(e);
+    showErr(`取得に失敗しました: ${e.message}`);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('lbar').classList.toggle('on', on);
+  const btn = document.getElementById('ref-btn');
+  btn.disabled = on;
+  btn.innerHTML = on ? '<i class="ti ti-loader-2"></i> 取得中…' : '<i class="ti ti-refresh"></i> 更新';
+}
+
+// Render
+function showAll() {
+  ['stats','tb','leg','ra'].forEach(id => document.getElementById(id).style.display = '');
+  renderStats(); renderList(); genReport();
+}
+function renderStats() {
+  const act = mentions.filter(m => !doneSet.has(m.id));
+  const c = p => act.filter(m => m.p === p).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat urg"><div class="sl">🔴 緊急</div><div class="sv">${c('urg')}</div></div>
+    <div class="stat hi"><div class="sl">🟠 高</div><div class="sv">${c('hi')}</div></div>
+    <div class="stat mi"><div class="sl">🔵 中</div><div class="sv">${c('mi')}</div></div>
+    <div class="stat lo"><div class="sl">🟢 低</div><div class="sv">${c('lo')}</div></div>
+    <div class="stat dn"><div class="sl">✓ 済</div><div class="sv">${doneSet.size}</div></div>`;
+}
+const pOrd = p => ({urg:0,hi:1,mi:2,lo:3}[p]??4);
+const pLbl = p => ({urg:'緊急',hi:'高',mi:'中',lo:'低'}[p]||p);
+const pBadge = p => ({urg:'urg',hi:'hi',mi:'mi',lo:'lo'}[p]||'lo');
+
+function renderList() {
+  if (!mentions.length) {
+    document.getElementById('mlist').innerHTML = '<div class="empty"><i class="ti ti-inbox"></i><p>メンションがありません。</p></div>';
+    return;
+  }
+  const sorted = [...mentions].sort((a,b) => {
+    const ad = doneSet.has(a.id), bd = doneSet.has(b.id);
+    if (ad !== bd) return ad ? 1 : -1;
+    return pOrd(a.p) - pOrd(b.p) || a.days - b.days;
+  });
+  document.getElementById('mlist').innerHTML = sorted.map(m => {
+    const isDone = doneSet.has(m.id);
+    let gone = false;
+    if (cf !== 'all' && cf !== 'dn' && m.p !== cf) gone = true;
+    if (cf === 'dn' && !isDone) gone = true;
+    if (cf !== 'dn' && isDone) gone = true;
+    const age = m.days >= 3 ? `<span class="tag tage">${m.days}日前</span>` : '';
+    const dlt = m.dlReason ? `<span class="tag tagd">⏰${m.dlReason}</span>` : '';
+    const dll = m.dlReason ? `<div class="cdl"><i class="ti ti-alarm" style="font-size:10px"></i> 期限: ${m.dlReason}</div>` : '';
+    const bc = pBadge(m.p);
+    return `<div class="card ${bc}${isDone?' faded':''}${gone?' gone':''}" id="c${m.id}">
+      <span class="badge ${bc}">${pLbl(m.p)}</span>
+      <div class="cb">
+        <div class="cm">
+          <span class="cn">#${m.id}</span>
+          <span class="cc">${m.ch||''}</span>
+          <span class="cfr">— ${m.fr||''}</span>
+          ${dlt}${age}
+          <span class="ctm">${m.tm||''}</span>
+        </div>
+        <div class="ctxt">${(m.txt||'').replace(/</g,'&lt;')}</div>${dll}
+      </div>
+      <div class="ca">
+        <a href="${m.url||'#'}" class="ab" target="_blank" rel="noopener"><i class="ti ti-external-link"></i></a>
+        <button class="ab${isDone?'':' ok'}" onclick="toggleDone(${m.id})">${isDone?'↩':'済✓'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDone(id) {
+  doneSet.has(id) ? doneSet.delete(id) : doneSet.add(id);
+  renderStats(); renderList(); genReport();
+}
+function setF(f, btn) {
+  cf = f;
+  document.querySelectorAll('.tb .btn').forEach(b => { if(b.id.startsWith('f-')) b.classList.remove('on'); });
+  btn.classList.add('on');
+  renderList();
+}
+
+// Report
+function genReport() {
+  const raw = document.getElementById('done-in').value;
+  if (raw.trim()) {
+    raw.split(/[,、\s]+/).map(s => parseInt(s)).filter(n => !isNaN(n)).forEach(n => doneSet.add(n));
+    renderStats(); renderList();
+  }
+  if (!doneSet.size) {
+    document.getElementById('ro').textContent = '済✓ボタンを押すか番号を入力するとレポートが生成されます。';
+    return;
+  }
+  const lines = [...doneSet].sort((a,b) => a-b).map(id => {
+    const m = mentions.find(x => x.id === id);
+    return m ? `✅ #${id} ${m.ch} — ${(m.txt||'').slice(0,30)}...` : `✅ #${id}`;
+  });
+  const pend = mentions.filter(m => !doneSet.has(m.id));
+  const u = pend.filter(m => m.p === 'urg'), h = pend.filter(m => m.p === 'hi');
+  let txt = `【対応済み報告】\n` + lines.join('\n');
+  txt += `\n\n📋 未対応: ${pend.length}件`;
+  if (u.length) txt += `\n🔴 緊急: ${u.map(m=>`#${m.id}(${m.dlReason||''})`).join(' ')}`;
+  if (h.length) txt += `\n🟠 高: ${h.map(m=>`#${m.id}`).join(' ')}`;
+  document.getElementById('ro').textContent = txt;
+}
+function copyReport() {
+  navigator.clipboard.writeText(document.getElementById('ro').textContent)
+    .then(() => toast('📋 コピーしました'));
+}
+
+// DM送信
+async function sendDM() {
+  const t = document.getElementById('ro').textContent;
+  if (t.includes('済✓ボタン')) { toast('⚠️ 先に対応済みをマークしてください'); return; }
+  const s = ld();
+  const btn = document.getElementById('dm-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ti ti-loader-2"></i> 送信中…';
+  try {
+    await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: MODEL, max_tokens: 300,
+        system: `slack_send_messageツールでchannel_id="${s.uid}"に以下をDM送信してください。完了後「送信しました」とだけ返してください。`,
+        messages: [{role:'user', content: t}],
+        mcp_servers: [{type:'url', url:SLACK_MCP, name:'slack'}]
+      })
+    });
+    toast('✅ Slack DMに送信しました');
+  } catch(e) {
+    showErr(`DM送信に失敗しました: ${e.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="ti ti-brand-slack"></i> DM送信';
+  }
+}
+
+// リマインド設定
+async function scheduleRemind() {
+  const s = ld();
+  const day1 = s.day1 || 3, day2 = s.day2 || 5, hour = s.hour || 9;
+  const pend = mentions.filter(m => !doneSet.has(m.id));
+  const u = pend.filter(m => m.p === 'urg'), h = pend.filter(m => m.p === 'hi');
+  const lines = pend.slice(0,12).map(m =>
+    `${m.p==='urg'?'🔴':m.p==='hi'?'🟠':m.p==='mi'?'🔵':'🟢'} #${m.id} ${m.ch} — ${(m.txt||'').slice(0,28)}...${m.dlReason?' ⏰'+m.dlReason:''}`
+  ).join('\n');
+  const msg = `📋 *${s.name}さん メンションリマインド*\n\n未対応 ${pend.length}件｜🔴緊急 ${u.length}件｜🟠高 ${h.length}件\n\n${lines}`;
+
+  function nextDow(dow) {
+    const d = new Date();
+    const diff = (dow - d.getDay() + 7) % 7 || 7;
+    d.setDate(d.getDate() + diff);
+    d.setHours(hour, 0, 0, 0);
+    return Math.floor(d.getTime() / 1000);
+  }
+
+  const btn = document.getElementById('rem-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ti ti-loader-2"></i> 設定中…';
+  try {
+    await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: MODEL, max_tokens: 300,
+        system: `slack_schedule_messageツールを2回呼び出してください。
+1回目: channel_id="${s.uid}", post_at=${nextDow(day1)}
+2回目: channel_id="${s.uid}", post_at=${nextDow(day2)}
+完了後「設定しました」とだけ返してください。`,
+        messages: [{role:'user', content: msg}],
+        mcp_servers: [{type:'url', url:SLACK_MCP, name:'slack'}]
+      })
+    });
+    toast(`✅ ${DOW_LABEL[day1]}・${DOW_LABEL[day2]} ${hour}:00 のリマインドを設定しました`, 3200);
+  } catch(e) {
+    showErr(`リマインド設定に失敗しました: ${e.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="ti ti-calendar-plus"></i> 次回を設定';
+  }
+}
+</script>
+</body>
+</html>
